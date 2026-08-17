@@ -167,8 +167,8 @@ export default function Home() {
           >
             {uploading
               ? "Indexing…"
-              : !apiOk
-                ? "API offline — start backend first"
+                : !apiOk
+                ? "API offline — check env vars"
                 : "Choose PDF to upload"}
           </button>
 

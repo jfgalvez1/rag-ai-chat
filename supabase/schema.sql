@@ -1,0 +1,60 @@
+-- Manual Mentor — run this once in the Supabase SQL Editor.
+-- Dashboard → SQL Editor → New query → paste → Run.
+
+create extension if not exists vector;
+
+create table if not exists public.documents (
+  id text primary key,
+  filename text not null,
+  pages integer,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.chunks (
+  id text primary key,
+  doc_id text not null references public.documents (id) on delete cascade,
+  content text not null,
+  page integer,
+  embedding vector(768) not null
+);
+
+create index if not exists chunks_embedding_idx
+  on public.chunks
+  using hnsw (embedding vector_cosine_ops);
+
+create index if not exists chunks_doc_id_idx
+  on public.chunks (doc_id);
+
+-- Cosine similarity search used by /api/chat
+create or replace function public.match_chunks (
+  query_embedding vector(768),
+  match_count int default 4
+)
+returns table (
+  id text,
+  content text,
+  page integer,
+  filename text,
+  similarity float
+)
+language sql
+stable
+as $$
+  select
+    c.id,
+    c.content,
+    c.page,
+    d.filename,
+    (1 - (c.embedding <=> query_embedding))::float as similarity
+  from public.chunks c
+  join public.documents d on d.id = c.doc_id
+  order by c.embedding <=> query_embedding
+  limit greatest(match_count, 1);
+$$;
+
+alter table public.documents enable row level security;
+alter table public.chunks enable row level security;
+
+-- API routes use the service role key (bypasses RLS).
+-- No anon policies on purpose — the browser never talks to these tables.
+grant execute on function public.match_chunks(vector, int) to service_role;

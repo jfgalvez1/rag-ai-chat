@@ -1,0 +1,34 @@
+import { jsonError, jsonOk } from "@/lib/http";
+import { ingestPdf } from "@/lib/rag";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+export async function POST(request: Request) {
+  try {
+    const form = await request.formData();
+    const file = form.get("file");
+
+    if (!(file instanceof File)) {
+      return jsonError("Missing PDF file.", 400);
+    }
+    if (!file.name.toLowerCase().endsWith(".pdf")) {
+      return jsonError("Only PDF files are supported.", 400);
+    }
+
+    const buffer = Buffer.from(await file.arrayBuffer());
+    if (!buffer.length) {
+      return jsonError("Empty file.", 400);
+    }
+
+    const result = await ingestPdf(file.name, buffer);
+    return jsonOk(result);
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : "Ingest failed";
+    const status = /no extractable text/i.test(detail) ? 400 : 500;
+    return jsonError(
+      status === 500 ? `Ingest failed: ${detail}` : detail,
+      status,
+    );
+  }
+}

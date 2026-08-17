@@ -1,81 +1,85 @@
 # Training RAG chatbot
 
-Upload PDF manuals, then chat with a local Ollama model grounded in those docs.
+Upload PDF manuals, then ask questions answered from those docs (not from the model’s general memory).
 
 ## Stack
 
-- **Frontend:** Next.js (App Router) + TypeScript
-- **Backend:** FastAPI + **ChromaDB** (Docker) + pypdf
-- **LLM / embeddings:** Ollama (`llama3.2:3b`, `nomic-embed-text`)
+- **App:** Next.js (UI + API routes) — deploy on **Vercel**
+- **Vector store / DB:** **Supabase** Postgres + pgvector
+- **LLM / embeddings:** **Gemini** (`gemini-3.5-flash-lite` + `gemini-embedding-001`)
 
-> On Windows, embedded Chroma (`PersistentClient`) can segfault. This project runs Chroma in Docker and connects with `HttpClient` on port **8001**.
+The browser still calls `/api/health`, `/api/ingest`, `/api/chat`, and `/api/documents`. Those routes now run inside Next.js.
 
-## What you need installed
+The Python FastAPI + Ollama + Chroma code in `backend/` is optional/legacy.
 
-| Requirement | Notes |
-|-------------|--------|
-| **Python 3.11+** | Backend |
-| **Node.js 20+** | Frontend |
-| **Docker Desktop** | Chroma server |
-| **Ollama** | Local LLM ([ollama.com](https://ollama.com)) |
-| **Models** | `llama3.2:3b`, `nomic-embed-text` |
+## One-time setup
 
-### One-time setup
+### 1. Supabase
 
-```bash
-# Models
-ollama pull llama3.2:3b
-ollama pull nomic-embed-text
+1. Create a free project at [supabase.com](https://supabase.com).
+2. SQL Editor → New query → paste and run [`supabase/schema.sql`](supabase/schema.sql).
+3. Project Settings → API: copy **Project URL** and **service_role** key (not the anon key).
 
-# Python deps
-python -m venv .venv
-source .venv/Scripts/activate   # Windows Git Bash
-pip install -r backend/requirements.txt
+### 2. Gemini
 
-# Frontend
-cd frontend && npm install && cd ..
+Create an API key at [Google AI Studio](https://aistudio.google.com/apikey).
 
-# Chroma (Docker)
-docker compose up -d chroma
-```
-
-## Run (three pieces)
-
-**1) Chroma** (if not already running)
-
-```bash
-docker start training-chroma
-# or: docker compose up -d chroma
-```
-
-**2) API**
-
-```bash
-source .venv/Scripts/activate
-cd backend
-uvicorn main:app --host 127.0.0.1 --port 8000
-```
-
-**3) UI**
+### 3. Frontend env
 
 ```bash
 cd frontend
+cp .env.example .env.local
+```
+
+Set in `.env.local`:
+
+```
+GEMINI_API_KEY=...
+SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=...
+```
+
+Optional:
+
+```
+GEMINI_CHAT_MODEL=gemini-3.5-flash-lite
+GEMINI_EMBED_MODEL=gemini-embedding-001
+```
+
+If you change the embedding model, re-upload every PDF.
+
+### 4. Install and run
+
+```bash
+cd frontend
+npm install
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
+Health is **API online** only when the env vars are set **and** `schema.sql` has been applied.
+
+## Deploy on Vercel
+
+1. Root directory: `frontend`
+2. Same env vars as `.env.local` (Production + Preview)
+3. Redeploy after saving env vars
+
+Hobby functions time out around 10s. Small manuals are fine; a very large PDF may need Vercel Pro or smaller files.
+
+Free Supabase projects **pause after 7 days of inactivity**. Open the dashboard and restore, or hit the app at least weekly.
+
 ## API endpoints
 
-- `GET /health` — backend status  
-- `GET /documents` — indexed manuals  
-- `POST /ingest` — upload PDF  
-- `POST /chat` — ask a question  
-- `DELETE /documents` — clear the index  
+| Method | Path | What it does |
+|--------|------|----------------|
+| `GET` | `/api/health` | Env + Supabase reachable? |
+| `GET` | `/api/documents` | Indexed manuals |
+| `POST` | `/api/ingest` | Upload one PDF, chunk + embed + store |
+| `POST` | `/api/chat` | RAG question → answer + sources |
+| `DELETE` | `/api/documents` | Wipe the index |
 
-Docs: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+## Legacy local stack (optional)
 
-## Data locations
-
-- Uploaded PDFs: `backend/data/uploads/`
-- Chroma data (Docker volume): `backend/data/chroma_store/`
+FastAPI + Docker Chroma + Ollama still lives in `backend/`. It is not used by the Next.js UI anymore.

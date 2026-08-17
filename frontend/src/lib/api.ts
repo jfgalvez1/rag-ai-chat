@@ -1,4 +1,4 @@
-/** Browser calls same-origin /api; Next.js rewrites to FastAPI. */
+/** Browser calls same-origin Next.js API routes (Supabase + Gemini). */
 const API_BASE = "/api";
 
 export type DocumentInfo = {
@@ -37,7 +37,7 @@ export async function getHealth(): Promise<boolean> {
   try {
     const res = await fetch(`${API_BASE}/health`, {
       cache: "no-store",
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(8000),
     });
     return res.ok;
   } catch {

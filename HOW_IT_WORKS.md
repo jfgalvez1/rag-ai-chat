@@ -1,5 +1,8 @@
 # How This Project Works
 
+> **Current production path:** Next.js API routes + **Supabase pgvector** + **Gemini Flash**.  
+> The original local pipeline (FastAPI + Chroma Docker + Ollama) is still in `backend/` for reference. Setup lives in `README.md`.
+
 A plain-English guide to the **Manual Mentor** training RAG chatbot: project layout, how the LLM answers questions, what RAG means here, where LangChain fits in, and a deep dive into **chunking, embeddings, and retrieval** with examples.
 
 ---
