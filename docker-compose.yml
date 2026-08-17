@@ -1,0 +1,9 @@
+services:
+  chroma:
+    image: chromadb/chroma:1.0.0
+    container_name: training-chroma
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./backend/data/chroma_store:/data
+    restart: unless-stopped

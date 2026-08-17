@@ -1,0 +1,5 @@
+# Terminal chat (legacy)
+ollama>=0.4.0
+
+# Full RAG stack lives in backend/requirements.txt
+# pip install -r backend/requirements.txt
