@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AnswerBody } from "@/components/AnswerBody";
+import { DocumentViewer, type ViewerTarget } from "@/components/DocumentViewer";
 import {
   ChatMessage,
   SourceHit,
@@ -25,6 +27,7 @@ export default function Home() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [viewer, setViewer] = useState<ViewerTarget | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -78,9 +81,15 @@ export default function Home() {
     setError(null);
     try {
       const result = await ingestPdf(file);
-      setUploadMsg(
-        `Indexed “${result.filename}” — ${result.pages} pages, ${result.chunks} chunks.`,
-      );
+      if (result.attached) {
+        setUploadMsg(
+          `Saved “${result.filename}” for the viewer. Click it in the list to open the PDF.`,
+        );
+      } else {
+        setUploadMsg(
+          `Indexed “${result.filename}” — ${result.pages} pages, ${result.chunks} chunks. The PDF is saved for the viewer.`,
+        );
+      }
       await refreshDocs();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
@@ -149,7 +158,11 @@ export default function Home() {
       <main className="layout">
         <aside className="panel side">
           <h2>Manuals</h2>
-          <p className="hint">Upload PDF user manuals to build the knowledge base.</p>
+          <p className="hint">
+            Upload a PDF to index it and save the file for the viewer. If a
+            manual is already in the list, upload that same file again once to
+            keep the original PDF.
+          </p>
 
           <input
             ref={fileRef}
@@ -180,10 +193,19 @@ export default function Home() {
             )}
             {docs.map((doc) => (
               <li key={doc.filename}>
-                <span className="doc-name">{doc.filename}</span>
-                {doc.pages != null && (
-                  <span className="doc-meta">{doc.pages} pages</span>
-                )}
+                <button
+                  type="button"
+                  className="doc-item"
+                  onClick={() =>
+                    setViewer({ source: doc.filename, page: 1 })
+                  }
+                >
+                  <span className="doc-name">{doc.filename}</span>
+                  <span className="doc-meta">
+                    {doc.pages != null ? `${doc.pages} pages` : "Indexed"}
+                    {doc.hasPdf ? " · PDF saved" : " · upload again to save PDF"}
+                  </span>
+                </button>
               </li>
             ))}
           </ul>
@@ -212,18 +234,34 @@ export default function Home() {
             {messages.map((msg, i) => (
               <article key={`${msg.role}-${i}`} className={`bubble ${msg.role}`}>
                 <p className="role">{msg.role === "user" ? "You" : "Assistant"}</p>
-                <div className="body">{msg.content}</div>
+                {msg.role === "assistant" ? (
+                  <AnswerBody content={msg.content} />
+                ) : (
+                  <div className="body">{msg.content}</div>
+                )}
                 {msg.sources && msg.sources.length > 0 && (
                   <div className="sources">
                     <p className="sources-label">Sources</p>
                     {msg.sources.map((s, j) => (
-                      <div key={`${s.source}-${s.page}-${j}`} className="source">
+                      <button
+                        key={`${s.source}-${s.page}-${j}`}
+                        type="button"
+                        className="source"
+                        onClick={() =>
+                          setViewer({
+                            source: s.source,
+                            page: s.page && s.page > 0 ? s.page : 1,
+                            snippet: s.snippet,
+                          })
+                        }
+                      >
                         <strong>
                           {s.source}
                           {s.page != null ? ` · p.${s.page}` : ""}
                         </strong>
                         <span>{s.snippet}</span>
-                      </div>
+                        <span className="source-open">Open in viewer</span>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -257,6 +295,10 @@ export default function Home() {
           </form>
         </section>
       </main>
+
+      {viewer && (
+        <DocumentViewer target={viewer} onClose={() => setViewer(null)} />
+      )}
     </div>
   );
 }

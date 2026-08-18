@@ -86,6 +86,7 @@ export type ChatTurn = { role: "user" | "assistant"; content: string };
 export async function generateAnswer(
   prompt: string,
   history: ChatTurn[] = [],
+  options?: { temperature?: number },
 ): Promise<string> {
   const client = getAi();
   const contents = [
@@ -103,7 +104,7 @@ export async function generateAnswer(
     client.models.generateContent({
       model: CHAT_MODEL,
       contents,
-      config: { temperature: 0.2 },
+      config: { temperature: options?.temperature ?? 0.2 },
     }),
   );
 

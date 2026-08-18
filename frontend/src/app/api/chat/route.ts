@@ -32,9 +32,9 @@ export async function POST(request: Request) {
       .slice(-6);
 
     const topK =
-      typeof body.top_k === "number" && body.top_k >= 1 && body.top_k <= 10
+      typeof body.top_k === "number" && body.top_k >= 1 && body.top_k <= 12
         ? body.top_k
-        : 4;
+        : undefined;
 
     const result = await chatRag(question, history, topK);
     return jsonOk(result);

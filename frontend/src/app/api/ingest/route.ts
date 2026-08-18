@@ -1,5 +1,5 @@
 import { jsonError, jsonOk } from "@/lib/http";
-import { ingestPdf } from "@/lib/rag";
+import { DuplicateDocumentError, ingestPdf } from "@/lib/rag";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -24,6 +24,9 @@ export async function POST(request: Request) {
     const result = await ingestPdf(file.name, buffer);
     return jsonOk(result);
   } catch (err) {
+    if (err instanceof DuplicateDocumentError) {
+      return jsonError(err.message, 409);
+    }
     const detail = err instanceof Error ? err.message : "Ingest failed";
     const status = /no extractable text/i.test(detail) ? 400 : 500;
     return jsonError(

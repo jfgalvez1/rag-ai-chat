@@ -58,3 +58,8 @@ alter table public.chunks enable row level security;
 -- API routes use the service role key (bypasses RLS).
 -- No anon policies on purpose — the browser never talks to these tables.
 grant execute on function public.match_chunks(vector, int) to service_role;
+
+-- Original PDFs for the source viewer. Also created automatically on first upload.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('manuals', 'manuals', false, 52428800, array['application/pdf']::text[])
+on conflict (id) do nothing;

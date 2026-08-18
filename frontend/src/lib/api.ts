@@ -2,8 +2,18 @@
 const API_BASE = "/api";
 
 export type DocumentInfo = {
+  id?: string;
   filename: string;
   pages?: number | null;
+  hasPdf?: boolean;
+};
+
+export type DocumentPageView = {
+  filename: string;
+  page: number;
+  pages: number | null;
+  text: string;
+  hasPdf: boolean;
 };
 
 export type SourceHit = {
@@ -56,6 +66,8 @@ export async function ingestPdf(file: File): Promise<{
   filename: string;
   pages: number;
   chunks: number;
+  stored?: boolean;
+  attached?: boolean;
 }> {
   const form = new FormData();
   form.append("file", file);
@@ -83,4 +95,30 @@ export async function sendChat(
   });
   if (!res.ok) throw new Error(await readError(res));
   return res.json();
+}
+
+export async function getDocumentPage(
+  source: string,
+  page: number,
+): Promise<DocumentPageView> {
+  const params = new URLSearchParams({
+    source,
+    page: String(page),
+  });
+  const res = await fetch(`${API_BASE}/documents/page?${params}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(await readError(res));
+  return res.json();
+}
+
+export async function attachPdf(source: string, file: File): Promise<void> {
+  const form = new FormData();
+  form.append("source", source);
+  form.append("file", file);
+  const res = await fetch(`${API_BASE}/documents/pdf`, {
+    method: "POST",
+    body: form,
+  });
+  if (!res.ok) throw new Error(await readError(res));
 }
