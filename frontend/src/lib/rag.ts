@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 import { splitText } from "./chunk";
 import { embedTexts, generateAnswer, type ChatTurn } from "./gemini";
-import { isHowToQuestion, searchQueries } from "./intent";
+import { isChitchat, isHowToQuestion, searchQueries } from "./intent";
 import { extractPdfPages } from "./pdf";
 import {
   clearManualPdfs,
@@ -12,10 +12,15 @@ import {
 } from "./storage";
 import { getSupabase } from "./supabase";
 
-const MIN_SIMILARITY = 0.3;
+const SIMILARITY_THRESHOLD = 0.5;
+const DISPLAY_MIN_SIMILARITY = 0.58;
+/** Cosine-distance equivalent of SIMILARITY_THRESHOLD (keep if distance <= 0.5). */
+const DISTANCE_THRESHOLD = 1 - SIMILARITY_THRESHOLD;
 const HOW_TO_TOP_K = 8;
 const DEFAULT_TOP_K = 4;
 const MAX_PROMPT_CHUNKS = 12;
+const NO_MATCH_ANSWER =
+  "I couldn't find anything in the manuals to answer that specific question.";
 
 export type DocumentInfo = {
   id?: string;
@@ -313,13 +318,55 @@ function filenameFromJoin(documents: unknown): string | null {
   return null;
 }
 
-function dropWeakHits(hits: RetrieveHit[]): RetrieveHit[] {
-  if (!hits.length) return hits;
-  const ranked = [...hits].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
-  const strong = ranked.filter(
-    (hit) => hit.score == null || hit.score >= MIN_SIMILARITY,
-  );
-  return strong.length ? strong : ranked.slice(0, 2);
+/**
+ * match_chunks returns cosine similarity: `1 - (embedding <=> query)`.
+ * Equivalent bouncer if a score were cosine distance: distance <= DISTANCE_THRESHOLD (0.5).
+ */
+function passesSimilarityThreshold(score: number | null): boolean {
+  if (score == null) return false;
+  const similarity = score;
+  const distance = 1 - similarity;
+  return similarity >= SIMILARITY_THRESHOLD && distance <= DISTANCE_THRESHOLD;
+}
+
+function filterBySimilarity(hits: RetrieveHit[]): RetrieveHit[] {
+  return hits.filter((hit) => passesSimilarityThreshold(hit.score));
+}
+
+function citedIndices(answer: string): Set<number> {
+  const found = new Set<number>();
+  for (const match of answer.matchAll(/\[(\d+)\]/g)) {
+    found.add(Number(match[1]));
+  }
+  return found;
+}
+
+function toSourceHit(hit: RetrieveHit): SourceHit {
+  return {
+    source: hit.source,
+    page: hit.page,
+    score: hit.score,
+    snippet: hit.text.length > 240 ? `${hit.text.slice(0, 240)}…` : hit.text,
+  };
+}
+
+function sourcesForAnswer(hits: RetrieveHit[], answer: string): SourceHit[] {
+  const cited = citedIndices(answer);
+  const selected = cited.size
+    ? hits.filter((_, i) => cited.has(i + 1))
+    : hits.filter(
+        (hit) => hit.score != null && hit.score >= DISPLAY_MIN_SIMILARITY,
+      );
+
+  const seen = new Set<string>();
+  const sources: SourceHit[] = [];
+  for (const hit of selected) {
+    const key = `${hit.source}::${hit.page ?? ""}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    sources.push(toSourceHit(hit));
+  }
+  return sources;
 }
 
 function orderByManual(hits: RetrieveHit[]): RetrieveHit[] {
@@ -447,7 +494,7 @@ export async function retrieve(
   const ranked = [...merged.values()].sort(
     (a, b) => (b.score ?? 0) - (a.score ?? 0),
   );
-  return dropWeakHits(ranked).slice(0, topK);
+  return filterBySimilarity(ranked.slice(0, topK));
 }
 
 export function buildPrompt(
@@ -500,28 +547,38 @@ export async function chatRag(
   history: ChatTurn[] = [],
   topK?: number,
 ) {
+  if (isChitchat(question)) {
+    const prompt =
+      "You are a helpful training assistant for uploaded user manuals.\n" +
+      "The user sent a greeting or small-talk, not a question about the manuals.\n" +
+      "Reply briefly and warmly. Invite them to ask about a procedure, setting, or concept.\n" +
+      "Do not invent procedures and do not cite sources.\n\n" +
+      `Message: ${question}`;
+    const answer = await generateAnswer(prompt, history, { temperature: 0.4 });
+    return { answer, sources: [] as SourceHit[] };
+  }
+
   const queries = searchQueries(question, history);
   const howTo = isHowToQuestion(question) || queries.some(isHowToQuestion);
   const k = topK ?? (howTo ? HOW_TO_TOP_K : DEFAULT_TOP_K);
   const [primary, ...extra] = queries;
   const retrieved = await retrieve(primary ?? question, k, extra);
+  const filtered = filterBySimilarity(retrieved);
+
+  if (!filtered.length) {
+    return { answer: NO_MATCH_ANSWER, sources: [] as SourceHit[] };
+  }
+
   const hits = howTo
-    ? await expandWithNeighbors(retrieved, MAX_PROMPT_CHUNKS)
-    : retrieved;
+    ? await expandWithNeighbors(filtered, MAX_PROMPT_CHUNKS)
+    : filtered;
 
   const prompt = buildPrompt(question, hits, howTo);
   const answer = await generateAnswer(prompt, history, {
     temperature: howTo ? 0.1 : 0.2,
   });
 
-  const sources: SourceHit[] = hits.map((h) => ({
-    source: h.source,
-    page: h.page,
-    score: h.score,
-    snippet: h.text.length > 240 ? `${h.text.slice(0, 240)}…` : h.text,
-  }));
-
-  return { answer, sources };
+  return { answer, sources: sourcesForAnswer(hits, answer) };
 }
 
 export async function clearIndex() {

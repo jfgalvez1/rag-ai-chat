@@ -7,6 +7,19 @@ export function isHowToQuestion(question: string): boolean {
   return HOW_TO_RE.test(question.trim());
 }
 
+const SMALL_TALK_RE =
+  /^(hi+|h[iy]a|hello+|hey+|yo+|sup|howdy)([\s,]+(there|everyone|all))?[\s!.?,]*$|^(thanks?|thank you|thx|ok(ay)?|k+|cool|great|nice|got it|sounds good|good (morning|afternoon|evening|night)|how are you( doing)?|what'?s up|bye+|goodbye|see you|cheers)[\s!.?,]*$/i;
+
+const META_CHAT_RE =
+  /^(what can you do|who are you|help|help me)\??$/i;
+
+/** Greetings and small-talk that should not search the manuals. */
+export function isChitchat(question: string): boolean {
+  const q = question.trim().replace(/\s+/g, " ");
+  if (!q) return true;
+  return SMALL_TALK_RE.test(q) || META_CHAT_RE.test(q);
+}
+
 /** Turn a short follow-up ("what about step 3?") into a searchable standalone question. */
 export function standaloneQuestion(
   question: string,
