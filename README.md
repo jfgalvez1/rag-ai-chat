@@ -37,6 +37,9 @@ Set in `.env.local`:
 GEMINI_API_KEY=...
 SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=...
+AUTH_JWT_SECRET=...          # openssl rand -base64 32
+AUTH_ADMIN_EMAIL=admin@example.com
+AUTH_ADMIN_PASSWORD=...      # at least 8 characters
 ```
 
 Optional:
@@ -48,17 +51,31 @@ GEMINI_EMBED_MODEL=gemini-embedding-001
 
 If you change the embedding model, re-upload every PDF.
 
-### 4. Install and run
+### 4. Seed the first admin and run
 
 ```bash
 cd frontend
 npm install
+npm run seed:admin
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000). You will be sent to `/login`. Sign in with `AUTH_ADMIN_EMAIL` / `AUTH_ADMIN_PASSWORD`.
 
-Health is **API online** only when the env vars are set **and** `schema.sql` has been applied.
+If the users table is empty and those env vars are set, the first login also creates the admin automatically.
+
+Health is **API online** only when the env vars are set **and** `schema.sql` has been applied (including the `app_users` table).
+
+If you already ran an older `schema.sql`, re-run the file (it is idempotent) so `app_users` is created.
+
+## Auth and roles
+
+Sessions use a **JWT in an httpOnly cookie** (`mm_session`). Passwords are stored as **bcrypt** hashes. There is no public sign-up.
+
+| Role | Can do |
+|------|--------|
+| **user** | Sign in, chat, view manuals |
+| **admin** | Everything a user can, plus upload/clear manuals and register accounts at `/register` |
 
 ## Deploy on Vercel
 
@@ -75,10 +92,14 @@ Free Supabase projects **pause after 7 days of inactivity**. Open the dashboard 
 | Method | Path | What it does |
 |--------|------|----------------|
 | `GET` | `/api/health` | Env + Supabase reachable? |
-| `GET` | `/api/documents` | Indexed manuals |
-| `POST` | `/api/ingest` | Upload one PDF, chunk + embed + store |
-| `POST` | `/api/chat` | RAG question → answer + sources |
-| `DELETE` | `/api/documents` | Wipe the index |
+| `POST` | `/api/auth/login` | Sign in (sets httpOnly JWT cookie) |
+| `POST` | `/api/auth/logout` | Clear session cookie |
+| `GET` | `/api/auth/me` | Current user |
+| `POST` | `/api/auth/register` | Admin-only: create a user |
+| `GET` | `/api/documents` | Indexed manuals (signed in) |
+| `POST` | `/api/ingest` | Admin-only: upload PDF, chunk + embed + store |
+| `POST` | `/api/chat` | RAG question → answer + sources (signed in) |
+| `DELETE` | `/api/documents` | Admin-only: wipe the index |
 
 ## Legacy local stack (optional)
 

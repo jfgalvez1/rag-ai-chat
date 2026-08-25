@@ -13,14 +13,20 @@ export async function GET() {
     );
   }
 
-  const { error } = await getSupabase()
-    .from("documents")
-    .select("id")
-    .limit(1);
+  const supabase = getSupabase();
+  const { error } = await supabase.from("documents").select("id").limit(1);
 
   if (error) {
     return jsonError(
       `Supabase is not ready (${error.message}). Run supabase/schema.sql in the SQL Editor.`,
+      503,
+    );
+  }
+
+  const users = await supabase.from("app_users").select("id").limit(1);
+  if (users.error) {
+    return jsonError(
+      `Auth tables are missing (${users.error.message}). Re-run supabase/schema.sql in the SQL Editor.`,
       503,
     );
   }

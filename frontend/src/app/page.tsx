@@ -8,10 +8,13 @@ import {
   SourceHit,
   clearDocuments,
   getHealth,
+  getMe,
   ingestPdf,
   listDocuments,
+  logout,
   sendChat,
   type DocumentInfo,
+  type SessionUser,
 } from "@/lib/api";
 
 type UiMessage = ChatMessage & {
@@ -28,8 +31,10 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [viewer, setViewer] = useState<ViewerTarget | null>(null);
+  const [me, setMe] = useState<SessionUser | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const isAdmin = me?.role === "admin";
 
   const refreshDocs = useCallback(async () => {
     try {
@@ -39,6 +44,25 @@ export default function Home() {
       setDocs([]);
     }
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    getMe()
+      .then((user) => {
+        if (!cancelled) setMe(user);
+      })
+      .catch(() => {
+        if (!cancelled) window.location.href = "/login";
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function onLogout() {
+    await logout();
+    window.location.href = "/login";
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -150,8 +174,29 @@ export default function Home() {
           <p className="brand">Manual Mentor</p>
           <p className="tagline">Train on uploaded manuals. Ask anything in the docs.</p>
         </div>
-        <div className={`status ${apiOk ? "ok" : apiOk === false ? "bad" : ""}`}>
-          {apiOk === null ? "Checking API…" : apiOk ? "API online" : "API offline"}
+        <div className="topbar-actions">
+          {me && (
+            <div className="account">
+              <span className="account-email">{me.email}</span>
+              <span className={`role-badge ${me.role}`}>{me.role}</span>
+              {isAdmin && (
+                <>
+                  <a className="ghost account-link" href="/users">
+                    Manage users
+                  </a>
+                  <a className="ghost account-link" href="/register">
+                    Register user
+                  </a>
+                </>
+              )}
+              <button type="button" className="ghost" onClick={onLogout}>
+                Sign out
+              </button>
+            </div>
+          )}
+          <div className={`status ${apiOk ? "ok" : apiOk === false ? "bad" : ""}`}>
+            {apiOk === null ? "Checking API…" : apiOk ? "API online" : "API offline"}
+          </div>
         </div>
       </header>
 
@@ -159,31 +204,35 @@ export default function Home() {
         <aside className="panel side">
           <h2>Manuals</h2>
           <p className="hint">
-            Upload a PDF to index it and save the file for the viewer. If a
-            manual is already in the list, upload that same file again once to
-            keep the original PDF.
+            {isAdmin
+              ? "Upload a PDF to index it and save the file for the viewer. If a manual is already in the list, upload that same file again once to keep the original PDF."
+              : "Ask questions about the manuals your administrator has indexed. Only admins can upload or clear files."}
           </p>
 
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".pdf,application/pdf"
-            className="file-input"
-            disabled={uploading}
-            onChange={(e) => onUpload(e.target.files?.[0] ?? null)}
-          />
-          <button
-            type="button"
-            className={`drop ${uploading || !apiOk ? "disabled" : ""}`}
-            disabled={uploading || !apiOk}
-            onClick={() => fileRef.current?.click()}
-          >
-            {uploading
-              ? "Indexing…"
-                : !apiOk
-                ? "API offline — check env vars"
-                : "Choose PDF to upload"}
-          </button>
+          {isAdmin && (
+            <>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".pdf,application/pdf"
+                className="file-input"
+                disabled={uploading}
+                onChange={(e) => onUpload(e.target.files?.[0] ?? null)}
+              />
+              <button
+                type="button"
+                className={`drop ${uploading || !apiOk ? "disabled" : ""}`}
+                disabled={uploading || !apiOk}
+                onClick={() => fileRef.current?.click()}
+              >
+                {uploading
+                  ? "Indexing…"
+                  : !apiOk
+                    ? "API offline — check env vars"
+                    : "Choose PDF to upload"}
+              </button>
+            </>
+          )}
 
           {uploadMsg && <p className="notice">{uploadMsg}</p>}
 
@@ -210,14 +259,16 @@ export default function Home() {
             ))}
           </ul>
 
-          <button
-            type="button"
-            className="ghost"
-            onClick={onClear}
-            disabled={!apiOk || docs.length === 0}
-          >
-            Clear index
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              className="ghost"
+              onClick={onClear}
+              disabled={!apiOk || docs.length === 0}
+            >
+              Clear index
+            </button>
+          )}
         </aside>
 
         <section className="panel chat">
@@ -297,7 +348,11 @@ export default function Home() {
       </main>
 
       {viewer && (
-        <DocumentViewer target={viewer} onClose={() => setViewer(null)} />
+        <DocumentViewer
+          target={viewer}
+          canAttach={isAdmin}
+          onClose={() => setViewer(null)}
+        />
       )}
     </div>
   );

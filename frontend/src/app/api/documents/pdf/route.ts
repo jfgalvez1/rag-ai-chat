@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAdmin, requireUser } from "@/lib/auth/guard";
 import { jsonError, jsonOk } from "@/lib/http";
 import { attachManualFile, getManualPdf } from "@/lib/rag";
 
@@ -10,8 +11,12 @@ function asciiFilename(name: string) {
 }
 
 export async function GET(request: Request) {
+  const auth = await requireUser();
+  if ("error" in auth) return auth.error;
+
   try {
-    const source = new URL(request.url).searchParams.get("source")?.trim();
+    const url = new URL(request.url);
+    const source = url.searchParams.get("source")?.trim();
     if (!source) return jsonError("source is required.", 400);
 
     const file = await getManualPdf(source);
@@ -22,11 +27,13 @@ export async function GET(request: Request) {
       );
     }
 
+    const download = url.searchParams.get("download") === "1";
     const payload = Buffer.from(file.bytes);
+    const filename = asciiFilename(file.filename);
     return new NextResponse(payload, {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="${asciiFilename(file.filename)}"`,
+        "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${filename}"`,
         "Cache-Control": "private, max-age=3600",
       },
     });
@@ -37,6 +44,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin();
+  if ("error" in auth) return auth.error;
+
   try {
     const form = await request.formData();
     const source = String(form.get("source") ?? "").trim();

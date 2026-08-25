@@ -11,6 +11,7 @@ export function missingServerEnv(): string[] {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
     missing.push("SUPABASE_SERVICE_ROLE_KEY");
   }
+  if (!process.env.AUTH_JWT_SECRET) missing.push("AUTH_JWT_SECRET");
   return missing;
 }
 

@@ -1,9 +1,13 @@
+import { requireUser } from "@/lib/auth/guard";
 import { jsonError, jsonOk } from "@/lib/http";
 import { getDocumentPage } from "@/lib/rag";
 
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
+  const auth = await requireUser();
+  if ("error" in auth) return auth.error;
+
   try {
     const url = new URL(request.url);
     const source = url.searchParams.get("source")?.trim();

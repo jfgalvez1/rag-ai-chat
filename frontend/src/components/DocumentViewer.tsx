@@ -13,9 +13,11 @@ export type ViewerTarget = {
 export function DocumentViewer({
   target,
   onClose,
+  canAttach = false,
 }: {
   target: ViewerTarget;
   onClose: () => void;
+  canAttach?: boolean;
 }) {
   const [page, setPage] = useState(target.page);
   const [view, setView] = useState<DocumentPageView | null>(null);
@@ -108,6 +110,8 @@ export function DocumentViewer({
 
   const citedHere = page === target.page ? target.snippet : undefined;
   const showPdf = !pdfMissing && !pdfError;
+  const canDownload = showPdf && pdfPages != null;
+  const downloadHref = `/api/documents/pdf?source=${encodeURIComponent(target.source)}&download=1`;
 
   return (
     <div className="viewer-backdrop" onClick={onClose} role="presentation">
@@ -141,6 +145,19 @@ export function DocumentViewer({
             >
               Next
             </button>
+            {canDownload ? (
+              <a
+                className="viewer-download"
+                href={downloadHref}
+                download={target.source}
+              >
+                Download
+              </a>
+            ) : (
+              <button type="button" disabled>
+                Download
+              </button>
+            )}
             <button type="button" className="viewer-close" onClick={onClose}>
               Close
             </button>
@@ -164,25 +181,31 @@ export function DocumentViewer({
               <p className="viewer-missing-title">Original PDF is not saved yet</p>
               <p>
                 This manual was indexed as text only, so the formatted page
-                cannot be shown. Choose the original file once — it will open
-                here with tables, colors, and layout.
+                cannot be shown.
+                {canAttach
+                  ? " Choose the original file once — it will open here with tables, colors, and layout."
+                  : " An administrator can attach the original PDF so the formatted page can be shown."}
               </p>
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".pdf,application/pdf"
-                className="file-input"
-                disabled={attaching}
-                onChange={(e) => onPickFile(e.target.files?.[0] ?? null)}
-              />
-              <button
-                type="button"
-                className="viewer-pick"
-                disabled={attaching}
-                onClick={() => fileRef.current?.click()}
-              >
-                {attaching ? "Saving…" : "Choose original PDF"}
-              </button>
+              {canAttach && (
+                <>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept=".pdf,application/pdf"
+                    className="file-input"
+                    disabled={attaching}
+                    onChange={(e) => onPickFile(e.target.files?.[0] ?? null)}
+                  />
+                  <button
+                    type="button"
+                    className="viewer-pick"
+                    disabled={attaching}
+                    onClick={() => fileRef.current?.click()}
+                  >
+                    {attaching ? "Saving…" : "Choose original PDF"}
+                  </button>
+                </>
+              )}
               {attachError && <p className="error">{attachError}</p>}
               {pdfError && !attachError && <p className="error">{pdfError}</p>}
             </div>

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth/guard";
 import { jsonError, jsonOk } from "@/lib/http";
 import { DuplicateDocumentError, ingestPdf } from "@/lib/rag";
 
@@ -5,6 +6,9 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin();
+  if ("error" in auth) return auth.error;
+
   try {
     const form = await request.formData();
     const file = form.get("file");

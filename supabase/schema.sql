@@ -63,3 +63,19 @@ grant execute on function public.match_chunks(vector, int) to service_role;
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('manuals', 'manuals', false, 52428800, array['application/pdf']::text[])
 on conflict (id) do nothing;
+
+-- App accounts for RBAC. Passwords are bcrypt hashes written by the Next.js
+-- seed script / API — never store plaintext. Service role bypasses RLS.
+create table if not exists public.app_users (
+  id uuid primary key default gen_random_uuid(),
+  email text not null unique,
+  password_hash text not null,
+  role text not null check (role in ('admin', 'user')),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists app_users_role_idx on public.app_users (role);
+
+alter table public.app_users enable row level security;
+
+grant all on table public.app_users to service_role;

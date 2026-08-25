@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth/guard";
 import { jsonError, jsonOk } from "@/lib/http";
 import { chatRag } from "@/lib/rag";
 
@@ -11,6 +12,9 @@ type ChatBody = {
 };
 
 export async function POST(request: Request) {
+  const auth = await requireUser();
+  if ("error" in auth) return auth.error;
+
   try {
     const body = (await request.json()) as ChatBody;
     const question = body.question?.trim();
