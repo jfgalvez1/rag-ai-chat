@@ -8,6 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "seed:admin": "node scripts/seed-admin.mjs",
+    "eval:validate": "tsx --tsconfig tsconfig.json scripts/eval-validate.ts",
+    "eval:retrieval": "tsx --tsconfig tsconfig.json scripts/eval-retrieval.ts",
+    "eval:answers": "tsx --tsconfig tsconfig.json scripts/eval-answers.ts",
+    "eval": "tsx --tsconfig tsconfig.json scripts/eval-all.ts",
     "postinstall": "node -e \"require('fs').copyFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs','public/pdf.worker.min.mjs')\""
   },
   "dependencies": {
@@ -30,6 +34,7 @@
     "eslint": "^9",
     "eslint-config-next": "15.5.22",
     "tailwindcss": "^4",
+    "tsx": "^4.23.12",
     "typescript": "^5"
   }
 }

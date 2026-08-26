@@ -101,6 +101,31 @@ Free Supabase projects **pause after 7 days of inactivity**. Open the dashboard 
 | `POST` | `/api/chat` | RAG question → answer + sources (signed in) |
 | `DELETE` | `/api/documents` | Admin-only: wipe the index |
 
+## RAG evaluation
+
+Measure retrieval quality and answer grounding against a golden question set (BCS manual).
+
+```bash
+cd frontend
+npm install
+
+# Schema check only (no API keys needed)
+npm run eval:validate
+
+# Requires .env.local + the BCS PDF indexed under the same filename
+# (or a close match — eval matches filenames flexibly)
+npm run eval:retrieval
+npm run eval:answers
+
+# Full suite
+npm run eval
+
+# Optional faithfulness judge (same Gemini model)
+npm run eval:answers -- --judge
+```
+
+Details: [`RAG_EVALUATION_PLAN.md`](RAG_EVALUATION_PLAN.md). Golden set: `frontend/test-data/golden-set.json`.
+
 ## Legacy local stack (optional)
 
 FastAPI + Docker Chroma + Ollama still lives in `backend/`. It is not used by the Next.js UI anymore.

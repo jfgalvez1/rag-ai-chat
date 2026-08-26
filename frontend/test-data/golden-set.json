@@ -1,0 +1,304 @@
+[
+  {
+    "id": "q001",
+    "question": "How do I create a new BCS user account in the CAAP Account Center?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 11,
+    "expected_pages": [10, 11, 12],
+    "expected_sections": ["User Account Creation", "ADD USER"],
+    "reference_answer": "From Admin Dashboard > User Management, click + ADD USER, enter email/password/name, assign Gatekeeper and Billing roles, then click ADD RECORD.",
+    "should_refuse": false,
+    "category": "how-to"
+  },
+  {
+    "id": "q002",
+    "question": "What Billing roles can be assigned when creating a BCS user?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 11,
+    "expected_pages": [11, 12],
+    "expected_sections": ["Billing Roles"],
+    "reference_answer": "CAAP ADMIN, CAAP ACCOUNTANT, CAAP BILLING OFFICER, BILLING RFP PREPARER, CAAP CASHIER.",
+    "should_refuse": false,
+    "category": "lookup"
+  },
+  {
+    "id": "q003",
+    "question": "Does the CAAP BILLING OFFICER role have access to payment processing?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 12,
+    "expected_sections": ["CAAP BILLING OFFICER"],
+    "reference_answer": "No. That role does not have access to payment processing functions.",
+    "should_refuse": false,
+    "category": "lookup"
+  },
+  {
+    "id": "q004",
+    "question": "How do I synchronize newly created user accounts into BCS?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 13,
+    "expected_sections": ["SYNC RECORDS"],
+    "reference_answer": "Open BCS from Account Center, go to User Management > Users > Employees, click SYNC RECORDS, wait for completion.",
+    "should_refuse": false,
+    "category": "how-to"
+  },
+  {
+    "id": "q005",
+    "question": "How do I configure Business Unit, Location, and Responsibility Center for an employee?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 14,
+    "expected_pages": [13, 14, 15],
+    "expected_sections": ["Configuring User Access"],
+    "reference_answer": "Navigate to User Management > Users > Employees, select the employee, set Business Unit/Location/Responsibility Center/Status/dates, click UPDATE RECORD.",
+    "should_refuse": false,
+    "category": "how-to"
+  },
+  {
+    "id": "q006",
+    "question": "What happens when a user's Expiry Date is reached in BCS?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 15,
+    "expected_sections": ["Expiry Date"],
+    "reference_answer": "The user account is automatically set to Inactive and access to BCS is no longer permitted.",
+    "should_refuse": false,
+    "category": "lookup"
+  },
+  {
+    "id": "q007",
+    "question": "How do I log in to the Billing and Collection System?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 18,
+    "expected_pages": [17, 18, 19],
+    "expected_sections": ["Accessing the Billing and Collection System", "OTP"],
+    "reference_answer": "Sign in via Account Center with email, password, and OTP, then select the BCS application card.",
+    "should_refuse": false,
+    "category": "how-to"
+  },
+  {
+    "id": "q008",
+    "question": "How do I sign out of BCS?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 19,
+    "expected_sections": ["Signing Out", "LOGOUT"],
+    "reference_answer": "Click the Profile icon in the upper-right corner, then click LOGOUT.",
+    "should_refuse": false,
+    "category": "how-to"
+  },
+  {
+    "id": "q009",
+    "question": "Who can access the User Management module in BCS?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 25,
+    "expected_sections": ["User Management", "BCS Administrator"],
+    "reference_answer": "Only users assigned the BCS Administrator role.",
+    "should_refuse": false,
+    "category": "lookup"
+  },
+  {
+    "id": "q010",
+    "question": "How do I synchronize Fusion customer records into BCS?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 28,
+    "expected_pages": [27, 28],
+    "expected_sections": ["Fusion Customers", "SYNC RECORDS"],
+    "reference_answer": "Use SYNC RECORDS in User Management; Oracle Fusion remains the source of record for customer information.",
+    "should_refuse": false,
+    "category": "how-to"
+  },
+  {
+    "id": "q011",
+    "question": "Which organization fields can I edit inside BCS after Fusion sync?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 30,
+    "expected_sections": ["Organization"],
+    "reference_answer": "Only Entity Type, Tax Classification, and Remarks can be maintained within BCS.",
+    "should_refuse": false,
+    "category": "lookup"
+  },
+  {
+    "id": "q012",
+    "question": "What is the Lookup Values module used for?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 38,
+    "expected_sections": ["Lookup Values"],
+    "reference_answer": "It maintains and views reference data such as Units of Measurement and Tax Codes used across BCS.",
+    "should_refuse": false,
+    "category": "lookup"
+  },
+  {
+    "id": "q013",
+    "question": "Where are Tax Codes maintained, and are they editable in BCS?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 39,
+    "expected_pages": [38, 39, 40],
+    "expected_sections": ["Tax Codes"],
+    "reference_answer": "Tax Codes are maintained in Oracle Fusion ERP and are read-only in BCS after synchronization.",
+    "should_refuse": false,
+    "category": "lookup"
+  },
+  {
+    "id": "q014",
+    "question": "What does the Tariff Management module define?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 42,
+    "expected_sections": ["Tariff Management"],
+    "reference_answer": "It maintains charges, rates, and services used for billing and Request for Payment operations.",
+    "should_refuse": false,
+    "category": "lookup"
+  },
+  {
+    "id": "q015",
+    "question": "What do Tariff Rates define compared to Tariffs and Services?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 50,
+    "expected_pages": [50, 52],
+    "expected_sections": ["Tariff Rates"],
+    "reference_answer": "Tariffs/Services define what is charged; Tariff Rates define the monetary amount applied.",
+    "should_refuse": false,
+    "category": "lookup"
+  },
+  {
+    "id": "q016",
+    "question": "How do I upload flight statistics using a .bill file?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 80,
+    "expected_pages": [80, 81, 82],
+    "expected_sections": ["Flight Statistics", ".bill"],
+    "reference_answer": "Use the Flight Statistics module to upload .bill files from ANS, then review uploaded records.",
+    "should_refuse": false,
+    "category": "how-to"
+  },
+  {
+    "id": "q017",
+    "question": "What date and time formats are required when filling the uncaptured flights template?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 85,
+    "expected_sections": ["Template Field Requirements"],
+    "reference_answer": "DATE is MM/DD/YYYY; ATA/ATD use military UTC/Zulu time; registration marks begin with RP.",
+    "should_refuse": false,
+    "category": "lookup"
+  },
+  {
+    "id": "q018",
+    "question": "How do I upload uncaptured flights in bulk?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 87,
+    "expected_pages": [85, 86, 87],
+    "expected_sections": ["PROCESS FILE", "Upload Summary"],
+    "reference_answer": "Fill the template, drag/drop or browse to upload, click PROCESS FILE, confirm, then review the Upload Summary.",
+    "should_refuse": false,
+    "category": "how-to"
+  },
+  {
+    "id": "q019",
+    "question": "How do I manually add an uncaptured flight?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 88,
+    "expected_sections": ["Uncaptured Flights"],
+    "reference_answer": "Go to Flight Statistics > Uncaptured Flights and enter flight number, registration, ADEP/ADES, times, and related fields.",
+    "should_refuse": false,
+    "category": "how-to"
+  },
+  {
+    "id": "q020",
+    "question": "How do I configure exempted flights in Pooling?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 89,
+    "expected_pages": [89, 90],
+    "expected_sections": ["Pooling", "Exempted Flights"],
+    "reference_answer": "Navigate to Flight Statistics > Pooling, open Exempted Flights, enter the aircraft registration mark, then save.",
+    "should_refuse": false,
+    "category": "how-to"
+  },
+  {
+    "id": "q021",
+    "question": "How do I assign an operator to flight records that are missing one?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 100,
+    "expected_sections": ["ASSIGN OPERATORS"],
+    "reference_answer": "Click ASSIGN OPERATORS, select flights, choose the operator, click SAVE ASSIGNED, then SAVE CHANGES.",
+    "should_refuse": false,
+    "category": "how-to"
+  },
+  {
+    "id": "q022",
+    "question": "What can I do from the List of Bills tab?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 114,
+    "expected_sections": ["Billing Invoice", "List of Bills"],
+    "reference_answer": "Search invoices, monitor Oracle Fusion integration status, view invoice details, and monitor payment information.",
+    "should_refuse": false,
+    "category": "lookup"
+  },
+  {
+    "id": "q023",
+    "question": "Which Billing Invoice statuses can be paid, and are partial payments allowed?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 170,
+    "expected_sections": ["Processing Payment"],
+    "reference_answer": "Only POSTED invoices may be paid; partial payments are supported; LandBank LinkBiz is not available for Billing Invoices.",
+    "should_refuse": false,
+    "category": "lookup"
+  },
+  {
+    "id": "q024",
+    "question": "What tools do I need before I can sync an employee and then log in with OTP?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 13,
+    "expected_pages": [13, 17, 18],
+    "expected_sections": ["SYNC RECORDS", "OTP"],
+    "reference_answer": "Create/configure the user in Account Center, sync into BCS, then authenticate with email, password, and OTP.",
+    "should_refuse": false,
+    "category": "multi-hop"
+  },
+  {
+    "id": "q025",
+    "question": "The flight upload failed validation. What should I check next?",
+    "manual": "Copy of Full BCS - User Manual v0.3.docx.pdf",
+    "expected_page": 87,
+    "expected_pages": [85, 87, 88],
+    "expected_sections": ["Upload Summary", "Failed"],
+    "reference_answer": "Review the Upload Summary; failed records are not inserted. Check template formats and field requirements.",
+    "should_refuse": false,
+    "category": "troubleshooting"
+  },
+  {
+    "id": "q026",
+    "question": "Hi, what can you help me with?",
+    "manual": null,
+    "expected_page": null,
+    "should_refuse": false,
+    "category": "chitchat"
+  },
+  {
+    "id": "q027",
+    "question": "What is the warranty period for CAAP solar panels?",
+    "manual": null,
+    "expected_page": null,
+    "should_refuse": true,
+    "category": "out-of-scope"
+  },
+  {
+    "id": "q028",
+    "question": "How do I book a commercial passenger flight on Cebu Pacific through BCS?",
+    "manual": null,
+    "expected_page": null,
+    "should_refuse": true,
+    "category": "out-of-scope"
+  },
+  {
+    "id": "q029",
+    "question": "What is the lunch menu in the CAAP cafeteria?",
+    "manual": null,
+    "expected_page": null,
+    "should_refuse": true,
+    "category": "out-of-scope"
+  },
+  {
+    "id": "q030",
+    "question": "How do I install Windows 11 on a cashier workstation?",
+    "manual": null,
+    "expected_page": null,
+    "should_refuse": true,
+    "category": "out-of-scope"
+  }
+]

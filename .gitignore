@@ -20,6 +20,8 @@ backend/data/index.json
 .env
 .env.local
 *.pdf
+frontend/test-data/results/
+test-file/bcs-pages-preview.json
 
 # OS / IDE
 .DS_Store

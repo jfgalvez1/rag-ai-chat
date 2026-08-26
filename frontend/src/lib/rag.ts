@@ -333,14 +333,6 @@ function filterBySimilarity(hits: RetrieveHit[]): RetrieveHit[] {
   return hits.filter((hit) => passesSimilarityThreshold(hit.score));
 }
 
-function citedIndices(answer: string): Set<number> {
-  const found = new Set<number>();
-  for (const match of answer.matchAll(/\[(\d+)\]/g)) {
-    found.add(Number(match[1]));
-  }
-  return found;
-}
-
 function toSourceHit(hit: RetrieveHit): SourceHit {
   return {
     source: hit.source,
@@ -350,17 +342,15 @@ function toSourceHit(hit: RetrieveHit): SourceHit {
   };
 }
 
-function sourcesForAnswer(hits: RetrieveHit[], answer: string): SourceHit[] {
-  const cited = citedIndices(answer);
-  const selected = cited.size
-    ? hits.filter((_, i) => cited.has(i + 1))
-    : hits.filter(
-        (hit) => hit.score != null && hit.score >= DISPLAY_MIN_SIMILARITY,
-      );
+function sourcesForAnswer(hits: RetrieveHit[]): SourceHit[] {
+  const selected = hits.filter(
+    (hit) => hit.score == null || hit.score >= DISPLAY_MIN_SIMILARITY,
+  );
+  const pool = selected.length ? selected : hits;
 
   const seen = new Set<string>();
   const sources: SourceHit[] = [];
-  for (const hit of selected) {
+  for (const hit of pool) {
     const key = `${hit.source}::${hit.page ?? ""}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -514,7 +504,7 @@ export function buildPrompt(
   const context = hits
     .map(
       (hit, i) =>
-        `[${i + 1}] Source: ${hit.source} (page ${hit.page ?? "?"})\n${hit.text}`,
+        `Excerpt ${i + 1} — Source: ${hit.source} (page ${hit.page ?? "?"})\n${hit.text}`,
     )
     .join("\n\n");
 
@@ -525,11 +515,14 @@ export function buildPrompt(
         "- If the excerpts mention tools, warnings, or prerequisites, put them under a heading: Before you start",
         "- Then a heading: Steps",
         "- Numbered steps (1. 2. 3.) in the same order as the manual. One action per step.",
-        "- Cite sources like [1] at the end of the relevant step.",
         "- If a later step is missing from the excerpts, say so. Do not invent steps.",
         "- Add If it doesn't work only when the excerpts include troubleshooting.",
+        "- Do NOT put citation markers like [1] or [2] in the answer. Sources are shown separately by the app.",
       ].join("\n")
-    : "Write a clear, concise answer. Use short paragraphs or a list when that is easier to follow. Cite sources like [1], [2] when useful.";
+    : [
+        "Write a clear, concise answer. Use short paragraphs or a list when that is easier to follow.",
+        "- Do NOT put citation markers like [1] or [2] in the answer. Sources are shown separately by the app.",
+      ].join("\n");
 
   return (
     "You are a helpful training assistant. Answer ONLY using the provided " +
@@ -578,7 +571,7 @@ export async function chatRag(
     temperature: howTo ? 0.1 : 0.2,
   });
 
-  return { answer, sources: sourcesForAnswer(hits, answer) };
+  return { answer, sources: sourcesForAnswer(hits) };
 }
 
 export async function clearIndex() {
