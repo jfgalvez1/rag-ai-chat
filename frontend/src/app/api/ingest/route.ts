@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/auth/guard";
 import { jsonError, jsonOk } from "@/lib/http";
 import { DuplicateDocumentError, ingestPdf } from "@/lib/rag";
+import { INGEST_ADMIN, enforceRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -8,6 +9,18 @@ export const maxDuration = 60;
 export async function POST(request: Request) {
   const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
+
+  const limited = await enforceRateLimit(
+    [
+      {
+        key: `ingest:user:${auth.user.id}`,
+        windowSec: INGEST_ADMIN.windowSec,
+        max: INGEST_ADMIN.max,
+      },
+    ],
+    "uploads",
+  );
+  if (limited) return limited;
 
   try {
     const form = await request.formData();

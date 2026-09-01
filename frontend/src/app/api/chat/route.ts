@@ -1,6 +1,12 @@
 import { requireUser } from "@/lib/auth/guard";
 import { jsonError, jsonOk } from "@/lib/http";
 import { chatRag } from "@/lib/rag";
+import {
+  CHAT_IP,
+  CHAT_USER,
+  clientIp,
+  enforceRateLimit,
+} from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -21,6 +27,23 @@ export async function POST(request: Request) {
     if (!question) {
       return jsonError("Question is required.", 400);
     }
+
+    const limited = await enforceRateLimit(
+      [
+        {
+          key: `chat:user:${auth.user.id}`,
+          windowSec: CHAT_USER.windowSec,
+          max: CHAT_USER.max,
+        },
+        {
+          key: `chat:ip:${clientIp(request)}`,
+          windowSec: CHAT_IP.windowSec,
+          max: CHAT_IP.max,
+        },
+      ],
+      "questions",
+    );
+    if (limited) return limited;
 
     const history = (body.history ?? [])
       .filter(

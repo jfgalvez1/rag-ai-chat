@@ -31,6 +31,14 @@ export async function GET() {
     );
   }
 
+  const limits = await supabase.from("rate_limits").select("key").limit(1);
+  if (limits.error) {
+    return jsonError(
+      `Rate-limit table is missing (${limits.error.message}). Re-run supabase/schema.sql in the SQL Editor.`,
+      503,
+    );
+  }
+
   return jsonOk({
     status: "ok",
     chat_model: CHAT_MODEL,

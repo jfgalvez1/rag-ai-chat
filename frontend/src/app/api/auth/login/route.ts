@@ -6,13 +6,32 @@ import { findUserByEmail, toSessionUser } from "@/lib/auth/users";
 import { verifyPassword } from "@/lib/auth/password";
 import {
   normalizeEmail,
+  validateEmail,
   validateLoginFields,
 } from "@/lib/auth/validate";
+import {
+  LOGIN_EMAIL,
+  LOGIN_IP,
+  clientIp,
+  enforceRateLimit,
+} from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   try {
+    const ipLimited = await enforceRateLimit(
+      [
+        {
+          key: `login:ip:${clientIp(request)}`,
+          windowSec: LOGIN_IP.windowSec,
+          max: LOGIN_IP.max,
+        },
+      ],
+      "sign-in attempts",
+    );
+    if (ipLimited) return ipLimited;
+
     await ensureDefaultAdmin();
 
     let body: { email?: unknown; password?: unknown };
@@ -24,6 +43,21 @@ export async function POST(request: Request) {
 
     const email = normalizeEmail(body.email);
     const password = typeof body.password === "string" ? body.password : "";
+
+    if (validateEmail(email) === null) {
+      const emailLimited = await enforceRateLimit(
+        [
+          {
+            key: `login:email:${email}`,
+            windowSec: LOGIN_EMAIL.windowSec,
+            max: LOGIN_EMAIL.max,
+          },
+        ],
+        "sign-in attempts",
+      );
+      if (emailLimited) return emailLimited;
+    }
+
     const fieldErrors = validateLoginFields(email, password);
     if (fieldErrors) {
       return NextResponse.json(

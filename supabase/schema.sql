@@ -79,3 +79,66 @@ create index if not exists app_users_role_idx on public.app_users (role);
 alter table public.app_users enable row level security;
 
 grant all on table public.app_users to service_role;
+
+-- Fixed-window counters shared across Vercel isolates (login + Gemini budget).
+create table if not exists public.rate_limits (
+  key text primary key,
+  window_start timestamptz not null,
+  count integer not null default 0
+);
+
+alter table public.rate_limits enable row level security;
+
+grant all on table public.rate_limits to service_role;
+
+create or replace function public.consume_rate_limit (
+  p_key text,
+  p_window_sec int,
+  p_max int
+)
+returns table (
+  allowed boolean,
+  retry_after_sec integer,
+  current_count integer
+)
+language plpgsql
+set search_path = public
+as $$
+declare
+  now_ts timestamptz := clock_timestamp();
+  win timestamptz;
+  cnt integer;
+  elapsed integer;
+  retry integer;
+begin
+  if p_window_sec < 1 or p_max < 1 or p_key is null or length(p_key) = 0 then
+    return query select false, p_window_sec, 0;
+    return;
+  end if;
+
+  win := to_timestamp(
+    floor(extract(epoch from now_ts) / p_window_sec) * p_window_sec
+  );
+
+  insert into public.rate_limits as rl (key, window_start, count)
+  values (p_key, win, 1)
+  on conflict (key) do update
+    set count = case
+      when rl.window_start = excluded.window_start then rl.count + 1
+      else 1
+    end,
+    window_start = excluded.window_start
+  returning rl.count into cnt;
+
+  elapsed := floor(extract(epoch from now_ts) - extract(epoch from win))::integer;
+  retry := greatest(1, p_window_sec - elapsed);
+
+  if cnt > p_max then
+    return query select false, retry, cnt;
+  else
+    return query select true, 0, cnt;
+  end if;
+end;
+$$;
+
+grant execute on function public.consume_rate_limit(text, int, int) to service_role;

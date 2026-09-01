@@ -64,9 +64,11 @@ Open [http://localhost:3000](http://localhost:3000). You will be sent to `/login
 
 If the users table is empty and those env vars are set, the first login also creates the admin automatically.
 
-Health is **API online** only when the env vars are set **and** `schema.sql` has been applied (including the `app_users` table).
+Health is **API online** only when the env vars are set **and** `schema.sql` has been applied (including `app_users` and `rate_limits`).
 
-If you already ran an older `schema.sql`, re-run the file (it is idempotent) so `app_users` is created.
+If you already ran an older `schema.sql`, re-run the file (it is idempotent) so `app_users` and `rate_limits` exist.
+
+Login is capped per IP and email. Chat and ingest are capped per user (chat also per IP) so a leaked session cannot burn Gemini without bound. Over the cap the API returns **429** with `Retry-After`. Details: [`RATE_LIMIT_PLAN.md`](RATE_LIMIT_PLAN.md).
 
 ## Auth and roles
 
@@ -92,13 +94,13 @@ Free Supabase projects **pause after 7 days of inactivity**. Open the dashboard 
 | Method | Path | What it does |
 |--------|------|----------------|
 | `GET` | `/api/health` | Env + Supabase reachable? |
-| `POST` | `/api/auth/login` | Sign in (sets httpOnly JWT cookie) |
+| `POST` | `/api/auth/login` | Sign in (sets httpOnly JWT cookie; rate-limited) |
 | `POST` | `/api/auth/logout` | Clear session cookie |
 | `GET` | `/api/auth/me` | Current user |
 | `POST` | `/api/auth/register` | Admin-only: create a user |
 | `GET` | `/api/documents` | Indexed manuals (signed in) |
-| `POST` | `/api/ingest` | Admin-only: upload PDF, chunk + embed + store |
-| `POST` | `/api/chat` | RAG question → answer + sources (signed in) |
+| `POST` | `/api/ingest` | Admin-only: upload PDF, chunk + embed + store (rate-limited) |
+| `POST` | `/api/chat` | RAG question → answer + sources (signed in; rate-limited) |
 | `DELETE` | `/api/documents` | Admin-only: wipe the index |
 
 ## RAG evaluation

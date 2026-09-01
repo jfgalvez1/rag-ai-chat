@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 
-export function jsonError(detail: string, status: number) {
-  return NextResponse.json({ detail }, { status });
+export function jsonError(
+  detail: string,
+  status: number,
+  headers?: HeadersInit,
+) {
+  return NextResponse.json({ detail }, { status, headers });
 }
 
 export function jsonOk(body: unknown, status = 200) {
