@@ -152,6 +152,8 @@ export default function RegisterPage() {
         <p className="auth-back">
           <Link href="/users">Manage users</Link>
           {" · "}
+          <Link href="/settings">Rate limits</Link>
+          {" · "}
           <Link href="/">Back to chat</Link>
         </p>
       </div>

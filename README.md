@@ -64,11 +64,11 @@ Open [http://localhost:3000](http://localhost:3000). You will be sent to `/login
 
 If the users table is empty and those env vars are set, the first login also creates the admin automatically.
 
-Health is **API online** only when the env vars are set **and** `schema.sql` has been applied (including `app_users` and `rate_limits`).
+Health is **API online** only when the env vars are set **and** `schema.sql` has been applied (including `app_users`, `rate_limits`, and `rate_limit_settings`).
 
-If you already ran an older `schema.sql`, re-run the file (it is idempotent) so `app_users` and `rate_limits` exist.
+If you already ran an older `schema.sql`, re-run the file (it is idempotent) so those tables exist.
 
-Login is capped per IP and email. Chat and ingest are capped per user (chat also per IP) so a leaked session cannot burn Gemini without bound. Over the cap the API returns **429** with `Retry-After`. Details: [`RATE_LIMIT_PLAN.md`](RATE_LIMIT_PLAN.md).
+Login is capped per IP and email (fixed in code). Chat and ingest are capped per user (chat also per IP). Admins can change the chat/upload numbers at `/settings` without a deploy. Over the cap the API returns **429** with `Retry-After`. Details: [`RATE_LIMIT_PLAN.md`](RATE_LIMIT_PLAN.md).
 
 ## Auth and roles
 
@@ -77,7 +77,7 @@ Sessions use a **JWT in an httpOnly cookie** (`mm_session`). Passwords are store
 | Role | Can do |
 |------|--------|
 | **user** | Sign in, chat, view manuals |
-| **admin** | Everything a user can, plus upload/clear manuals and register accounts at `/register` |
+| **admin** | Everything a user can, plus upload/clear manuals, register accounts at `/register`, and tune chat/upload caps at `/settings` |
 
 ## Deploy on Vercel
 
@@ -98,6 +98,7 @@ Free Supabase projects **pause after 7 days of inactivity**. Open the dashboard 
 | `POST` | `/api/auth/logout` | Clear session cookie |
 | `GET` | `/api/auth/me` | Current user |
 | `POST` | `/api/auth/register` | Admin-only: create a user |
+| `GET` / `PATCH` | `/api/settings/rate-limits` | Admin-only: read/update chat + upload caps |
 | `GET` | `/api/documents` | Indexed manuals (signed in) |
 | `POST` | `/api/ingest` | Admin-only: upload PDF, chunk + embed + store (rate-limited) |
 | `POST` | `/api/chat` | RAG question → answer + sources (signed in; rate-limited) |

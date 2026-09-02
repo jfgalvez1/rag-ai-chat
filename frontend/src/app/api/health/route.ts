@@ -39,6 +39,14 @@ export async function GET() {
     );
   }
 
+  const settings = await supabase.from("rate_limit_settings").select("id").limit(1);
+  if (settings.error) {
+    return jsonError(
+      `Rate-limit settings are missing (${settings.error.message}). Re-run supabase/schema.sql in the SQL Editor.`,
+      503,
+    );
+  }
+
   return jsonOk({
     status: "ok",
     chat_model: CHAT_MODEL,

@@ -187,6 +187,9 @@ export default function Home() {
                   <a className="ghost account-link" href="/register">
                     Register user
                   </a>
+                  <a className="ghost account-link" href="/settings">
+                    Rate limits
+                  </a>
                 </>
               )}
               <button type="button" className="ghost" onClick={onLogout}>

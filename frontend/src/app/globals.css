@@ -842,6 +842,19 @@ body {
   white-space: nowrap;
 }
 
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  max-width: 28rem;
+  margin-top: 0.5rem;
+}
+
+.field-hint {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 @keyframes rise {
   from {
     opacity: 0;

@@ -107,6 +107,9 @@ export default function UsersPage() {
               <Link className="ghost account-link" href="/register">
                 Register user
               </Link>
+              <Link className="ghost account-link" href="/settings">
+                Rate limits
+              </Link>
               <Link className="ghost account-link" href="/">
                 Back to chat
               </Link>

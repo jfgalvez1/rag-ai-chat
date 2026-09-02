@@ -2,10 +2,10 @@ import { requireUser } from "@/lib/auth/guard";
 import { jsonError, jsonOk } from "@/lib/http";
 import { chatRag } from "@/lib/rag";
 import {
-  CHAT_IP,
-  CHAT_USER,
+  CHAT_WINDOW_SEC,
   clientIp,
   enforceRateLimit,
+  getGeminiRateLimits,
 } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -28,17 +28,18 @@ export async function POST(request: Request) {
       return jsonError("Question is required.", 400);
     }
 
+    const caps = await getGeminiRateLimits();
     const limited = await enforceRateLimit(
       [
         {
           key: `chat:user:${auth.user.id}`,
-          windowSec: CHAT_USER.windowSec,
-          max: CHAT_USER.max,
+          windowSec: CHAT_WINDOW_SEC,
+          max: caps.chatUserMax,
         },
         {
           key: `chat:ip:${clientIp(request)}`,
-          windowSec: CHAT_IP.windowSec,
-          max: CHAT_IP.max,
+          windowSec: CHAT_WINDOW_SEC,
+          max: caps.chatIpMax,
         },
       ],
       "questions",

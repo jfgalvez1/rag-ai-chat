@@ -60,7 +60,9 @@ export async function middleware(request: NextRequest) {
   }
 
   if (
-    (pathname === "/register" || pathname === "/users") &&
+    (pathname === "/register" ||
+      pathname === "/users" ||
+      pathname === "/settings") &&
     user.role !== "admin"
   ) {
     const home = request.nextUrl.clone();

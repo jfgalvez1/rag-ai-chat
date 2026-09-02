@@ -45,6 +45,9 @@ export type FieldErrors = Partial<{
   email: string;
   password: string;
   role: string;
+  chatUserMax: string;
+  chatIpMax: string;
+  ingestAdminMax: string;
 }>;
 
 export class ApiError extends Error {
@@ -237,4 +240,43 @@ export async function attachPdf(source: string, file: File): Promise<void> {
     body: form,
   });
   if (!res.ok) throw new ApiError((await readError(res)).detail, res.status);
+}
+
+export type GeminiRateLimits = {
+  chatUserMax: number;
+  chatIpMax: number;
+  ingestAdminMax: number;
+};
+
+export type GeminiLimitBound = { min: number; max: number; default: number };
+
+export type GeminiLimitBounds = {
+  chatUserMax: GeminiLimitBound;
+  chatIpMax: GeminiLimitBound;
+  ingestAdminMax: GeminiLimitBound;
+};
+
+export async function getRateLimits(): Promise<{
+  settings: GeminiRateLimits;
+  bounds: GeminiLimitBounds;
+}> {
+  const res = await apiFetch("/settings/rate-limits");
+  if (!res.ok) throw new ApiError((await readError(res)).detail, res.status);
+  return res.json();
+}
+
+export async function saveRateLimits(
+  input: GeminiRateLimits,
+): Promise<GeminiRateLimits> {
+  const res = await apiFetch("/settings/rate-limits", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) {
+    const err = await readError(res);
+    throw new ApiError(err.detail, res.status, err.fieldErrors);
+  }
+  const data = await res.json();
+  return data.settings as GeminiRateLimits;
 }

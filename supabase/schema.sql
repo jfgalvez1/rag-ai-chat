@@ -142,3 +142,23 @@ end;
 $$;
 
 grant execute on function public.consume_rate_limit(text, int, int) to service_role;
+
+-- Admin-editable Gemini budgets (chat + ingest). Login caps stay in app code.
+create table if not exists public.rate_limit_settings (
+  id smallint primary key default 1 check (id = 1),
+  chat_user_max integer not null default 40
+    check (chat_user_max between 10 and 200),
+  chat_ip_max integer not null default 60
+    check (chat_ip_max between 10 and 300),
+  ingest_admin_max integer not null default 6
+    check (ingest_admin_max between 1 and 30),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.rate_limit_settings enable row level security;
+
+grant all on table public.rate_limit_settings to service_role;
+
+insert into public.rate_limit_settings (id)
+values (1)
+on conflict (id) do nothing;
