@@ -7,6 +7,30 @@ export function isHowToQuestion(question: string): boolean {
   return HOW_TO_RE.test(question.trim());
 }
 
+const OVERVIEW_RE =
+  /\b(explain|describe|summarize|overview|tell\s+me\s+about|what\s+(is|are)|help\s+me\s+understand)\b/i;
+
+/** "Explain X" / "what is X" — summarize a topic rather than follow a procedure. */
+export function isOverviewQuestion(question: string): boolean {
+  return OVERVIEW_RE.test(question.trim());
+}
+
+/**
+ * Drop phrasing like "explain to me the…" so embeddings match manual language.
+ * Returns the original question when nothing useful remains.
+ */
+export function stripConversationalPrefix(question: string): string {
+  const original = question.trim();
+  const stripped = original
+    .replace(/[?!.]+$/g, "")
+    .replace(
+      /^(please\s+)?((can|could|would)\s+you\s+)?(please\s+)?(explain(\s+to\s+me)?|tell\s+me(\s+about)?|describe(\s+to\s+me)?|summarize|give\s+me(\s+(an?\s+)?(overview|summary|explanation|brief)(\s+of)?)?|help\s+me\s+understand|what\s+(is|are)|i('d|\s+would)?\s+like\s+to\s+(know|understand|learn)(\s+about)?)\s+((the|a|an|this|that|about)\s+)?/i,
+      "",
+    )
+    .trim();
+  return stripped.length >= 3 ? stripped : original;
+}
+
 const SMALL_TALK_RE =
   /^(hi+|h[iy]a|hello+|hey+|yo+|sup|howdy)([\s,]+(there|everyone|all))?[\s!.?,]*$|^(thanks?|thank you|thx|ok(ay)?|k+|cool|great|nice|got it|sounds good|good (morning|afternoon|evening|night)|how are you( doing)?|what'?s up|bye+|goodbye|see you|cheers)[\s!.?,]*$/i;
 
@@ -39,18 +63,21 @@ export function standaloneQuestion(
 }
 
 /**
- * Queries to embed for retrieval. How-to questions get a second
- * "procedure steps" phrasing so the vector search matches manual language.
+ * Queries to embed for retrieval. Conversational wrappers ("explain to me")
+ * are stripped so the vector search matches manual language. How-to questions
+ * also get a "procedure steps" phrasing.
  */
 export function searchQueries(
   question: string,
   history: ChatHistoryTurn[],
 ): string[] {
   const standalone = standaloneQuestion(question, history);
-  const queries = [standalone];
+  const topic = stripConversationalPrefix(standalone);
+  const queries = [topic];
+  if (topic !== standalone) queries.push(standalone);
 
   if (isHowToQuestion(question) || isHowToQuestion(standalone)) {
-    const stripped = standalone
+    const stripped = stripConversationalPrefix(standalone)
       .replace(
         /^(please\s+)?(how\s+(do\s+i|do\s+you|can\s+i|can\s+you|to|should\s+i)\s+)/i,
         "",

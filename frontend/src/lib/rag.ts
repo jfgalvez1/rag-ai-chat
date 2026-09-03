@@ -1,7 +1,12 @@
 import { createHash } from "crypto";
 import { splitText } from "./chunk";
 import { embedTexts, generateAnswer, type ChatTurn } from "./gemini";
-import { isChitchat, isHowToQuestion, searchQueries } from "./intent";
+import {
+  isChitchat,
+  isHowToQuestion,
+  isOverviewQuestion,
+  searchQueries,
+} from "./intent";
 import { extractPdfPages } from "./pdf";
 import {
   clearManualPdfs,
@@ -521,13 +526,20 @@ export function buildPrompt(
       ].join("\n")
     : [
         "Write a clear, concise answer. Use short paragraphs or a list when that is easier to follow.",
+        "If the user asked to explain, describe, or summarize a topic, synthesize an overview from the relevant excerpts.",
         "- Do NOT put citation markers like [1] or [2] in the answer. Sources are shown separately by the app.",
       ].join("\n");
 
   return (
-    "You are a helpful training assistant. Answer ONLY using the provided " +
-    "manual excerpts. If the answer is not in the excerpts, say you do not " +
-    "find it in the uploaded manuals.\n\n" +
+    "You are a helpful training assistant. Use ONLY the provided manual excerpts. " +
+    "Do not invent procedures, names, or facts that are not in the excerpts.\n\n" +
+    "If the excerpts discuss the topic — even as fragments, headings, or related steps — " +
+    "synthesize a clear answer from them. Questions like \"explain\", \"tell me about\", " +
+    "or \"what is\" should be answered by summarizing the relevant excerpts. You do not " +
+    "need a complete dedicated section that matches the question wording.\n\n" +
+    "Say you do not find it in the uploaded manuals ONLY when the excerpts are about a " +
+    "different topic and do not help with the question. If coverage is partial, answer " +
+    "with what is there and briefly note what the excerpts do not cover.\n\n" +
     `${format}\n\n` +
     `Manual excerpts:\n${context}\n\n` +
     `Question: ${question}\n\n` +
@@ -553,6 +565,7 @@ export async function chatRag(
 
   const queries = searchQueries(question, history);
   const howTo = isHowToQuestion(question) || queries.some(isHowToQuestion);
+  const overview = isOverviewQuestion(question) || queries.some(isOverviewQuestion);
   const k = topK ?? (howTo ? HOW_TO_TOP_K : DEFAULT_TOP_K);
   const [primary, ...extra] = queries;
   const retrieved = await retrieve(primary ?? question, k, extra);
@@ -562,9 +575,10 @@ export async function chatRag(
     return { answer: NO_MATCH_ANSWER, sources: [] as SourceHit[] };
   }
 
-  const hits = howTo
-    ? await expandWithNeighbors(filtered, MAX_PROMPT_CHUNKS)
-    : filtered;
+  const hits =
+    howTo || overview
+      ? await expandWithNeighbors(filtered, MAX_PROMPT_CHUNKS)
+      : filtered;
 
   const prompt = buildPrompt(question, hits, howTo);
   const answer = await generateAnswer(prompt, history, {

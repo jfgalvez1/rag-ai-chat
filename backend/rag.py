@@ -215,9 +215,16 @@ def build_prompt(question: str, hits: list[dict]) -> str:
     context = "\n\n".join(context_blocks)
 
     return (
-        "You are a helpful training assistant. Answer ONLY using the provided "
-        "manual excerpts. If the answer is not in the excerpts, say you do not "
-        "find it in the uploaded manuals. Cite sources like [1], [2] when useful.\n\n"
+        "You are a helpful training assistant. Use ONLY the provided manual excerpts. "
+        "Do not invent procedures, names, or facts that are not in the excerpts.\n\n"
+        "If the excerpts discuss the topic — even as fragments, headings, or related steps — "
+        "synthesize a clear answer from them. Questions like \"explain\", \"tell me about\", "
+        "or \"what is\" should be answered by summarizing the relevant excerpts. You do not "
+        "need a complete dedicated section that matches the question wording.\n\n"
+        "Say you do not find it in the uploaded manuals ONLY when the excerpts are about a "
+        "different topic and do not help with the question. If coverage is partial, answer "
+        "with what is there and briefly note what the excerpts do not cover. "
+        "Cite sources like [1], [2] when useful.\n\n"
         f"Manual excerpts:\n{context}\n\n"
         f"Question: {question}\n\n"
         "Answer:"
